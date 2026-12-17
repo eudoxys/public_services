@@ -7,17 +7,20 @@ finished.
 
 ## Purpose
 
-`public_services` supplies county loads that `eudoxys/loads` does not model:
-public services (street lighting, traffic signals, drinking water, wastewater,
-water conveyance pumping, electric transit, public buildings) and the
-commercial building activities that `loads.commercial.Commercial` drops as
-ComStock "no_match" floor area.
+`public_services` supplies county loads that `eudoxys/loads` is not expected to 
+model in residential, commercial with known floor areas, industrial, agricultural, and datacenters:
+1. public services (street lighting, traffic signals, drinking water, wastewater,
+  water conveyance pumping, electric transit, public buildings), and
+2. commercial building activities that `loads.commercial.Commercial` drops as
+  ComStock "no_match" floor area.
+
+Specifics:
 
 - **Provides:** annual energy by county and category (`Annual`); hourly
   2018 load of a county in `loads.commercial.Commercial` columns
   (`PublicServices`); the curated county table and the state comparison with
   EIA and `loads`.
-- **Excluded:** weather response (all shapes are schedules); data centers
+- **Excludes:** weather response (all shapes are schedules); data centers
   (planned elsewhere in `loads`); industrial, agricultural, residential and
   ComStock commercial loads (in `loads`); telecommunications, pipelines,
   airports, military bases, ports, EV charging, Amtrak (not quantified).
