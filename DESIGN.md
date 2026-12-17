@@ -7,9 +7,14 @@ package's code is finished.
 ## Purpose
 
 `public_services` supplies county loads that `eudoxys/loads` is not expected to
-model in residential, commercial with known floor areas, industrial, agricultural, and datacenters:
-1. public services (street lighting, traffic signals, drinking water, wastewater,
-  water conveyance pumping, electric transit, public buildings).
+find in residential, commercial, industrial, agricultural, and datacenter loads:
+1. street lighting
+2. traffic signals
+3. drinking water
+4. wastewater,
+5. water conveyance pumping
+6. electric transit
+7. public buildings
 
 The commercial building activities that `loads.commercial.Commercial` drops as
 ComStock "no_match" floor area are not public services; the non-public ones
