@@ -19,6 +19,7 @@ Update this file in the same PR that adds, moves, or deletes a file.
 - Add a CLI option: `public_services/cli.py`, `public_services/__init__.py` Syntax section
 - Regenerate curated data: `public_services/_build/` scripts (see its `README.md`); update `public_services/data/README.md`
 - Compare with `loads`/EIA: `public_services/_build/build_gap.py` with a `loads` clone
+- Review hourly output by state and year: `marimo run public_services/_review/review.py`
 - Release: `pyproject.toml` version; see the eudoxys-package skill checklist
 
 ## Package
@@ -41,6 +42,8 @@ Update this file in the same PR that adds, moves, or deletes a file.
 | `public_services/_test/conftest.py` | cache location from env | |
 | `public_services/_test/test_*.py` | tests | all fast and offline |
 | `public_services/_validate/README.md` | validation question, inputs, procedure, results | slow; run by hand |
+| `public_services/_review/README.md` | how to run the review notebooks | |
+| `public_services/_review/review.py` | marimo notebook: hourly load by state, county and year | needs `marimo`, `matplotlib`; not run in CI |
 
 ## Data
 
