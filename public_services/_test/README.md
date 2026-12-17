@@ -20,8 +20,8 @@ test_cli.py
 -----------
 
 The package imports and reports a version; the CLI handles `--help`,
-`--version`, an unknown command, `annual`, `print` (with `-g -o`) and a
-missing county.
+`--version`, an unknown command, `annual` (with `-c retail`), `print` (with
+`-Y 2020 -g -s -o`) and a missing county.
 
 	pytest public_services/_test/test_cli.py
 
@@ -49,9 +49,11 @@ test_public.py
 --------------
 
 `PublicServices` for Alameda CA: 8760 UTC rows with the `Commercial`
-columns, nonnegative; `elec_total_MW` invariants and zero columns; group
-columns sum to the total; annual energy equals the `Annual` total for several
-category sets; a supplied `loadshape` replaces the built-in one; bad
-arguments raise; `makeargs` filters arguments.
+columns, nonnegative; `elec_total_MW` invariants and zero columns; service
+groups and `loads` sectors each sum to the total; the default is every
+category; annual energy equals the `Annual` total for several category sets
+and for 2018, 2020 (8784 h) and 2023; shapes follow the calendar; a supplied
+`loadshape` replaces the built-in one; bad arguments raise; `makeargs`
+filters arguments.
 
 	pytest public_services/_test/test_public.py

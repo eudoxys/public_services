@@ -7,12 +7,13 @@ file records only what is specific to this package.
 ## What this is
 
 `public_services` is a Python 3.12 package (alpha) that supplies county-level
-loads that `eudoxys/loads` does not model: street lighting, traffic signals,
-drinking water, wastewater, water conveyance pumping, electric transit, public
-buildings, and commercial building activities outside ComStock. Input is a
+public-service loads that `eudoxys/loads` does not model: street lighting,
+traffic signals, drinking water, wastewater, water conveyance pumping
+(including wholesale), electric transit, and public buildings. Input is a
 checked-in county table of annual energy (GWh/yr, 2018 basis); outputs are
-`Annual` (energy by county and category) and `PublicServices` (hourly 2018 MW
-in `loads.commercial.Commercial` columns).
+`Annual` (energy by county and category) and `PublicServices` (hourly MW for
+any year in `loads.commercial.Commercial` columns, with optional `loads`
+sector columns).
 
 - Docs site: https://www.eudoxys.com/public_services (pdoc from docstrings)
 - Maintainer: David P. Chassin
@@ -22,8 +23,8 @@ in `loads.commercial.Commercial` columns).
 
 - `MANIFEST.md`: map of every file, a task index, and what not to read.
   Read it first instead of listing folders.
-- `DESIGN.md`: design draft, numbered decisions (proposed), planned modules
-  and open questions. Follow its decisions; ask before departing from one.
+- `DESIGN.md`: agreed design, numbered decisions and planned modules (the
+  `loads.Total` change). Follow its decisions; ask before departing from one.
 - `public_services/__init__.py`: what the data contains, the category
   table, the comparison with EIA and `loads`, and the method.
 
@@ -40,7 +41,12 @@ Sibling Eudoxys dependencies: none at run time. `fips` is used by
 - Columns `{category}_GWh` (annual) and `elec_*_MW`/`nonelec_*_MW` (hourly);
   `PublicServices` keeps all 10 `Commercial` columns, puts everything in
   `elec_baseload_MW`, and leaves cooling, heating, DG and `nonelec_` at 0.
-- Hourly index: tz-aware UTC, hour beginning, named `timestamp`, 2018.
+- Hourly index: tz-aware UTC, hour beginning, named `timestamp`, for the
+  `year` argument (default 2018); annual energy is the same every year.
+- `loads` sectors: `transit` folds into transportation, everything else into
+  commercial (`PublicServices.SECTORS`, `DESIGN.md` decision 12).
+- Non-public commercial floor area outside ComStock is not this package's
+  (`DESIGN.md` decision 8): don't add CBECS service, other or vacant here.
 - Shapes have mean 1 over the index, so annual energy is preserved exactly
   (before rounding to 4 decimals per hour).
 - County arguments: `state` two-letter code, `county` as `fips.Counties`
@@ -82,4 +88,5 @@ network access to Census, USGS (ScienceBase), DOT and EIA sites; see
   docstring example, `__init__.py`, `README.md` and `DESIGN.md`.
 - Update `MANIFEST.md` when adding, moving, or deleting files.
 - Conventional small test case: Alameda CA (`06001`).
-- Don't change `eudoxys/loads` until `DESIGN.md` is settled.
+- `eudoxys/loads` changes (the `Total` fold-in) go in a separate `loads` PR
+  once this package's code is finished.

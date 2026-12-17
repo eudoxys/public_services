@@ -43,8 +43,7 @@ Caveats
     metered data is available.
 
   - Building categories (`public_assembly`, `public_order_safety`,
-    `religious_worship`, `service`, `other_bldg`, `vacant`) have occupancy
-    schedules only; their heating and cooling response to weather is not
+    `religious_worship`) have occupancy schedules only; their heating and cooling response to weather is not
     modeled.
 
   - Street lights are assumed to switch at sunset and sunrise (solar
@@ -129,9 +128,6 @@ _ASSEMBLY = [0.5]*8 + [0.8,1.1,1.2,1.2,1.2,1.2,1.2,1.2,1.3,1.4,1.4,1.4,1.3,1.0] 
 _SAFETY = [0.9]*6 + [1.0]*2 + [1.1]*10 + [1.0]*3 + [0.9]*3
 _WORSHIP_WD = [0.5]*8 + [0.7]*10 + [0.8]*4 + [0.5]*2
 _WORSHIP_SUN = [0.5]*7 + [1.2,2.5,2.8,2.8,2.5,1.5,1.0] + [0.8]*6 + [0.6,0.5,0.5,0.5]
-_SERVICE_WD = [0.4]*7 + [0.8] + [1.5]*10 + [1.0,0.6] + [0.4]*4
-_SERVICE_SAT = [0.4]*8 + [1.1]*6 + [0.6]*2 + [0.4]*8
-_FLAT = [1.0]*24
 
 def _streetlight(index,latitude,longitude):
     """@private Fraction of each hour with the sun below the horizon"""
@@ -146,7 +142,7 @@ def _shape(category,index,latitude,longitude): # pylint: disable=too-many-return
     local = _local(index,longitude)
     if category == "streetlight":
         return _streetlight(index,latitude,longitude)
-    if category in ("traffic_signal","other_bldg","vacant"):
+    if category == "traffic_signal":
         return np.ones(len(index))
     if category == "water_supply":
         return _diurnal(local,_WATER) * _season(index,0.15)
@@ -162,8 +158,6 @@ def _shape(category,index,latitude,longitude): # pylint: disable=too-many-return
         return _diurnal(local,_SAFETY)
     if category == "religious_worship":
         return _diurnal(local,_WORSHIP_WD,_WORSHIP_WD,_WORSHIP_SUN)
-    if category == "service":
-        return _diurnal(local,_SERVICE_WD,_SERVICE_SAT,[0.4]*24)
     raise ValueError(f"{category=} is not a known category")
 
 def loadshape(category:str,latitude:float,longitude:float,index:pd.DatetimeIndex) -> pd.Series:

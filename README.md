@@ -4,7 +4,7 @@
 
 County-level public-service electric loads for the eudoxys loads package
 
-`public_services` supplies the county loads that [`loads`](https://github.com/eudoxys/loads) does not model: street and highway lighting, traffic signals, drinking water, wastewater, bulk water conveyance pumping, electric transit, public buildings, and the commercial building activities outside ComStock. It covers the 3,108 counties of the contiguous US and DC on the `loads` 2018 basis, as annual energy by category (`Annual`) and as hourly load in the `loads.commercial.Commercial` columns (`PublicServices`). The package documentation lists each category's source, allocation key and hourly shape, and compares the totals with EIA retail sales and `loads`.
+`public_services` supplies the county public-service loads that [`loads`](https://github.com/eudoxys/loads) does not model: street and highway lighting, traffic signals, drinking water, wastewater, bulk water conveyance pumping, electric transit, and public buildings. It covers the 3,108 counties of the contiguous US and DC on the `loads` 2018 basis, as annual energy by category (`Annual`) and as hourly load for any year in the `loads.commercial.Commercial` columns (`PublicServices`), with optional columns for the `loads` commercial and transportation sectors it folds into. The package documentation lists each category's source, allocation key and hourly shape, and compares the totals with EIA retail sales and `loads`.
 
 # Documentation
 
@@ -44,9 +44,9 @@ rebuilt by the scripts in [`public_services/_build/`](public_services/_build/REA
 
 ## Command line
 
-    public_services annual -S CA -C Alameda -c public
+    public_services annual -S CA -C Alameda -c retail
 
-    public_services print -S CA -C Alameda -c public,wholesale -g -o alameda.csv
+    public_services print -S CA -C Alameda -Y 2020 -g -s -o alameda.csv
 
 ## Python
 
@@ -57,9 +57,9 @@ outputs
 
                                elec_baseload_MW  ...  nonelec_total_MW
     timestamp                                    ...
-    2018-01-01 00:00:00+00:00          159.9885  ...               0.0
-    2018-01-01 01:00:00+00:00          205.6464  ...               0.0
+    2018-01-01 00:00:00+00:00          194.7031  ...               0.0
+    2018-01-01 01:00:00+00:00          240.3610  ...               0.0
     ...                                     ...  ...               ...
-    2018-12-31 23:00:00+00:00          163.6477  ...               0.0
+    2018-12-31 23:00:00+00:00          198.4186  ...               0.0
 
     [8760 rows x 10 columns]

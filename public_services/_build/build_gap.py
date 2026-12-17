@@ -1,8 +1,9 @@
 """Build `public_services/data/state_gap_coverage.csv`
 
 Compares EIA 2018 gross consumption (retail sales + behind-the-meter PV) with
-the 2018 county energy modeled by `eudoxys/loads` and with the loads in
-`data/county_public_loads.csv`, for the states that `loads` has modeled
+the 2018 county energy modeled by `eudoxys/loads` and with the retail-served
+public services in `data/county_public_loads.csv` (the wholesale conveyance
+pumping is reported but not subtracted, because it is outside retail sales), for the states that `loads` has modeled
 (`loads/wecc/county_mwh.csv`).
 
 Run from the repository root, with a clone of `eudoxys/loads`:
@@ -23,13 +24,10 @@ CACHE = os.path.join(HERE,".cache-inputs")
 DATA = os.path.join(os.path.dirname(HERE),"data")
 EIA_SALES = "https://www.eia.gov/electricity/data/state/sales_annual_a.xlsx"
 
-PUBLIC = ["streetlight_GWh","traffic_signal_GWh","water_supply_GWh","wastewater_GWh",
+RETAIL = ["streetlight_GWh","traffic_signal_GWh","water_supply_GWh","wastewater_GWh",
     "conveyance_retail_GWh","transit_GWh","public_assembly_GWh","public_order_safety_GWh",
     "religious_worship_GWh"]
-"""Public-service categories served at retail"""
-
-OTHER = ["service_GWh","other_bldg_GWh","vacant_GWh"]
-"""Non-public commercial building activities outside ComStock"""
+"""Public-service categories in EIA-861 retail sales"""
 
 def build(loads_repo:str,refresh:bool=False) -> pd.DataFrame:
     """Build the state gap table (GWh)"""
@@ -49,20 +47,17 @@ def build(loads_repo:str,refresh:bool=False) -> pd.DataFrame:
     model = model.groupby(level=0).sum()
 
     c = pd.read_csv(os.path.join(DATA,"county_public_loads.csv"),dtype={"fips":str})
-    c["public"] = c[PUBLIC].sum(axis=1)
-    c["other"] = c[OTHER].sum(axis=1)
-    s = c.groupby("ST")[["public","other","conveyance_wholesale_GWh"]].sum()
+    c["retail"] = c[RETAIL].sum(axis=1)
+    s = c.groupby("ST")[["retail","conveyance_wholesale_GWh"]].sum()
 
     g = pd.DataFrame({"retail_GWh":retail,"btm_pv_GWh":pv}).reindex(model.index)
     g["gross_GWh"] = g.retail_GWh + g.btm_pv_GWh
     g["model_GWh"] = model
     g["gap_GWh"] = g.gross_GWh - g.model_GWh
-    g["public_services_GWh"] = s.public
-    g["other_commercial_GWh"] = s.other
-    g["identified_GWh"] = g.public_services_GWh + g.other_commercial_GWh
-    g["still_missing_GWh"] = g.gap_GWh - g.identified_GWh
+    g["public_retail_GWh"] = s.retail
+    g["still_missing_GWh"] = g.gap_GWh - g.public_retail_GWh
+    g["public_pct_of_gap"] = (100 * g.public_retail_GWh / g.gap_GWh).where(g.gap_GWh > 0)
     g["wholesale_conveyance_GWh"] = s.conveyance_wholesale_GWh
-    g["identified_pct_of_gap"] = (100 * g.identified_GWh / g.gap_GWh).where(g.gap_GWh > 0)
     g.index.name = "ST"
     return g.round(1)
 

@@ -1,4 +1,4 @@
-"""Annual county energy of public-service and other non-modeled loads
+"""Annual county energy of public-service loads
 
 `Annual` reads the curated table `public_services/data/county_public_loads.csv`
 (3,108 CONUS counties + DC, GWh/yr, 2018 basis) and returns the energy of each
@@ -26,9 +26,6 @@ which outputs
     public_assembly_GWh       308.336
     public_order_safety_GWh    88.096
     religious_worship_GWh      88.096
-    service_GWh               176.192
-    other_bldg_GWh            264.288
-    vacant_GWh                8.72227
     conveyance_wholesale_GWh  705.011
 
 (`.round(1)` leaves values with more digits when a column holds mixed types.)
@@ -40,11 +37,11 @@ Get the state totals in TWh:
 which outputs
 
     ST
-    AL     5.7
-    AR     3.4
-    AZ     9.2
-    CA    47.1
-    CO     5.3
+    AL     4.2
+    AR     2.5
+    AZ     7.3
+    CA    36.5
+    CO     3.8
     dtype: float64
 
 Caveats

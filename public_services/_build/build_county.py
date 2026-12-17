@@ -51,14 +51,12 @@ CBECS_REGION_BKWH = pd.DataFrame({
     "public_assembly": [11,22,41,14],
     "public_order_safety": [np.nan,np.nan,11,4],
     "religious_worship": [3,6,14,4],
-    "service": [9,12,15,8],
-    "other_bldg": [23,14,20,12],
-    "vacant": [np.nan,2,2,np.nan],
     },index=["Northeast","Midwest","South","West"])
-"""CBECS 2018 Table C15 electricity by activity and region (billion kWh; NaN = suppressed)"""
+"""CBECS 2018 Table C15 electricity by public-service activity and region (billion kWh; NaN = suppressed).
+The non-public activities outside ComStock (service, other, vacant) belong to `loads.commercial`
+(DESIGN.md decision 8)."""
 
-CBECS_NATIONAL_TBTU = {"public_assembly":298,"public_order_safety":73,"religious_worship":91,
-    "service":153,"other_bldg":239,"vacant":16}
+CBECS_NATIONAL_TBTU = {"public_assembly":298,"public_order_safety":73,"religious_worship":91}
 """CBECS 2018 Table C13 national site electricity (trillion Btu), used to fill suppressed cells"""
 
 ABBR = {'Alabama':'AL','Arizona':'AZ','Arkansas':'AR','California':'CA','Colorado':'CO','Connecticut':'CT',
@@ -183,7 +181,7 @@ def build(refresh:bool=False) -> pd.DataFrame:
         transit = transit.add(share / share.sum() * row.kwh / 1e6,fill_value=0)
     c["transit_GWh"] = transit.reindex(c.index).fillna(0)
 
-    # CBECS building activities outside ComStock
+    # CBECS public-service building activities (outside ComStock)
     cb = CBECS_REGION_BKWH.copy()
     rpop = c.groupby("region").pop2018.sum()
     for k,tbtu in CBECS_NATIONAL_TBTU.items():

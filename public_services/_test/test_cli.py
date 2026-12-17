@@ -25,16 +25,16 @@ def test_bad_command():
 
 def test_annual(capsys):
     """`annual` prints one county's categories"""
-    assert main(["annual","-S","CA","-C","Alameda","-c","public"]) == 0
+    assert main(["annual","-S","CA","-C","Alameda","-c","retail"]) == 0
     out = capsys.readouterr().out
-    assert "streetlight_GWh" in out and "service_GWh" not in out
+    assert "streetlight_GWh" in out and "conveyance_wholesale_GWh" not in out
 
 def test_print(tmp_path):
-    """`print` writes the hourly CSV with group columns"""
+    """`print` writes the hourly CSV for a year with group and sector columns"""
     path = tmp_path / "out.csv"
-    assert main(["print","-S","CA","-C","Alameda","-c","all","-g","-o",str(path)]) == 0
+    assert main(["print","-S","CA","-C","Alameda","-Y","2020","-g","-s","-o",str(path)]) == 0
     text = path.read_text().splitlines()
-    assert len(text) == 8761 and "elec_water_MW" in text[0]
+    assert len(text) == 8785 and "elec_water_MW" in text[0] and "elec_transportation_MW" in text[0]
 
 def test_print_requires_county(capsys):
     """`print` without a county fails with a message"""

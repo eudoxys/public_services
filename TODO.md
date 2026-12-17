@@ -14,8 +14,10 @@
 
 - [x] `Annual`, `PublicServices`, hourly shapes, CLI (see `public_services`)
 
-- [ ] Settle `DESIGN.md` open questions with the maintainer
+- [x] Settle `DESIGN.md` open questions (decisions 8–13)
+
+- [x] `year` argument and `loads` sector columns (`PublicServices.SECTORS`)
 
 - [ ] Validation of shapes against metered data (`public_services/_validate/`)
 
-- [ ] Integration into `eudoxys/loads` (after the design is settled)
+- [ ] Fold into `loads.Total` commercial and transportation sectors (`eudoxys/loads` PR, `DESIGN.md` decision 12)

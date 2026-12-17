@@ -34,8 +34,11 @@ Steps:
 5. Transit: NTD 2023 electric propulsion + battery kWh by agency, allocated
    to the counties of the agency's urbanized area in its own state (WMATA:
    the whole urbanized area) by urban land area × county urban density.
-6. Buildings: CBECS 2018 Table C15 by region; suppressed cells filled from
-   Table C13 national totals by population; allocated by population.
+6. Public buildings (public assembly, public order and safety, religious
+   worship): CBECS 2018 Table C15 by region; suppressed cells filled from
+   Table C13 national totals by population; allocated by population. The
+   non-public activities outside ComStock are left to `loads.commercial`
+   (DESIGN.md decision 8).
 
 The constants (national anchors, project totals, CBECS values) are at the top
 of the script, each with its source.
@@ -48,7 +51,8 @@ Writes `data/state_gap_coverage.csv` from a clone of `eudoxys/loads`:
 
 It reads `loads/wecc/county_mwh.csv` and `loads/wecc/eia_smallscale_pv.csv`
 and downloads EIA state retail sales. Only the states with modeled county
-energy in `loads` appear.
+energy in `loads` appear. The wholesale conveyance pumping is reported but
+not subtracted from the gap, because it is outside retail sales.
 
 ## `plants.csv`
 

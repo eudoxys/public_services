@@ -9,10 +9,10 @@ Examples
 
 prints the annual energy (GWh/yr) of every category in Alameda County, and
 
-    public_services print -S CA -C Alameda -c public,wholesale -g -o alameda.csv
+    public_services print -S CA -C Alameda -Y 2020 -g -s -o alameda.csv
 
-writes the hourly 2018 load (MW) of the public services and wholesale
-conveyance pumping, with group columns, to `alameda.csv`.
+writes the hourly 2020 load (MW) of every category, with service-group and
+`loads`-sector columns, to `alameda.csv`.
 """
 
 import sys
@@ -23,13 +23,12 @@ import warnings
 import pandas as pd
 
 from public_services.annual import Annual
-from public_services.categories import CATEGORIES, PUBLIC, COMMERCIAL_GAP, WHOLESALE
+from public_services.categories import CATEGORIES, PUBLIC, RETAIL, WHOLESALE
 from public_services.public import PublicServices
 
 _logger = logging.getLogger(__file__)
 
-GROUPNAMES = {"public":PUBLIC,"commercial_gap":COMMERCIAL_GAP,"wholesale":WHOLESALE,
-    "all":list(CATEGORIES)}
+GROUPNAMES = {"public":PUBLIC,"retail":RETAIL,"wholesale":WHOLESALE,"all":list(CATEGORIES)}
 """Group names accepted by `-c|--categories`"""
 
 def _categories(text:str|None) -> list[str]|None:
@@ -65,8 +64,10 @@ def main(argv:list[str]|None=None) -> int:
     parser.add_argument("-S","--state",help="two-letter state code")
     parser.add_argument("-C","--county",help="county name (as fips.Counties spells it) or 5-digit FIPS code")
     parser.add_argument("-c","--categories",
-        help="comma-separated categories or groups (public, commercial_gap, wholesale, all); default public")
+        help="comma-separated categories or lists (public, retail, wholesale, all); default public")
+    parser.add_argument("-Y","--year",type=int,default=2018,help="calendar year of the hourly index (print only; default 2018)")
     parser.add_argument("-g","--groups",action="store_true",help="add PublicServices.GROUPS columns (print only)")
+    parser.add_argument("-s","--sectors",action="store_true",help="add PublicServices.SECTORS columns (print only)")
     parser.add_argument("-o","--output",help="write CSV to this file instead of printing")
     parser.add_argument("-d","--debug",action="store_true",help="enable debug logging and traceback on exceptions")
     parser.add_argument("-w","--warning",action="store_true",help="enable warning messages from python")
@@ -88,8 +89,13 @@ def main(argv:list[str]|None=None) -> int:
         else:
             if args.state is None or args.county is None:
                 raise ValueError("print requires --state and --county")
-            data = PublicServices(args.state,args.county,categories=categories,
-                collect=PublicServices.GROUPS if args.groups else None)
+            collect = {}
+            if args.groups:
+                collect.update(PublicServices.GROUPS)
+            if args.sectors:
+                collect.update(PublicServices.SECTORS)
+            data = PublicServices(args.state,args.county,args.year,categories=categories,
+                collect=collect or None)
         if args.output:
             data.to_csv(args.output)
         else:

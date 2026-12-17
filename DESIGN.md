@@ -1,30 +1,37 @@
-# eudoxys/public_services — package design (draft 1)
+# eudoxys/public_services — package design (draft 2)
 
-Status: draft, 2026-12-17. Proposed with the first implementation for the
-maintainer's review; the decisions below are proposals until confirmed.
-`eudoxys/loads` is not changed until this design is settled and the code is
-finished.
+Status: design agreed, 2026-12-17 (open questions 1–7 of draft 1 resolved by
+the maintainer as decisions 8–13). `eudoxys/loads` is changed only after this
+package's code is finished.
 
 ## Purpose
 
-`public_services` supplies county loads that `eudoxys/loads` is not expected to 
+`public_services` supplies county loads that `eudoxys/loads` is not expected to
 model in residential, commercial with known floor areas, industrial, agricultural, and datacenters:
 1. public services (street lighting, traffic signals, drinking water, wastewater,
-  water conveyance pumping, electric transit, public buildings), and
-2. commercial building activities that `loads.commercial.Commercial` drops as
-  ComStock "no_match" floor area.
+  water conveyance pumping, electric transit, public buildings).
+
+The commercial building activities that `loads.commercial.Commercial` drops as
+ComStock "no_match" floor area are not public services; the non-public ones
+(CBECS service, other and vacant buildings, about 118 TWh/yr) are handled by
+`loads.commercial` (decision 8). The public ones (public assembly, public order
+and safety, religious worship) are public buildings and stay here.
 
 Specifics:
 
 - **Provides:** annual energy by county and category (`Annual`); hourly
-  2018 load of a county in `loads.commercial.Commercial` columns
+  load of a county for any calendar year in `loads.commercial.Commercial`
+  columns, with optional `loads`-sector and service-group columns
   (`PublicServices`); the curated county table and the state comparison with
   EIA and `loads`.
 - **Excludes:** weather response (all shapes are schedules); data centers
   (planned elsewhere in `loads`); industrial, agricultural, residential and
-  ComStock commercial loads (in `loads`); telecommunications, pipelines,
-  airports, military bases, ports, EV charging, Amtrak (not quantified).
-- **Coverage:** the 3,108 counties of the contiguous US and DC; 2018 basis.
+  ComStock commercial loads (in `loads`); non-public "no_match" commercial
+  floor area (in `loads.commercial`, decision 8); telecommunications,
+  pipelines, airports, military bases, ports, EV charging, Amtrak (not
+  quantified).
+- **Coverage:** the 3,108 counties of the contiguous US and DC; annual
+  energies on a 2018 basis, applied to any year.
 
 ## Decisions settled
 
@@ -33,13 +40,19 @@ reversed decision in place and note the date.
 
 | # | Decision |
 |---|---|
-| 1 | The county is the unit, keyed by FIPS and named as `fips.Counties` names it, so `loads`' `state`/`county` arguments work unchanged. (proposed) |
-| 2 | Annual energies are a curated, checked-in table (`data/county_public_loads.csv`) built by `_build/build_county.py`; the package does no downloads at run time and needs no cache. (proposed) |
-| 3 | Each category is a national or project total allocated to counties by one documented key (`categories.CATEGORIES`); county values are allocations, not metered data. (proposed) |
-| 4 | Hourly shapes are deterministic schedules in local solar time, normalized to mean 1 so annual energy is preserved; street lighting follows computed sunset/sunrise. No weather response. (proposed) |
-| 5 | `PublicServices(state,county,*,categories,collect,loadshape)` returns the 10 `Commercial` columns on the 2018 index with everything in `elec_baseload_MW`; `collect` adds group columns. (proposed) |
-| 6 | The default categories are the retail-served public services (`PUBLIC`); `COMMERCIAL_GAP` and `WHOLESALE` are opt-in, because wholesale loads are outside EIA retail sales and the commercial gap is not a public service. (proposed) |
-| 7 | `public_services` does not import `loads`; `loads` will import `public_services` (planned), avoiding a dependency cycle. (proposed) |
+| 1 | The county is the unit, keyed by FIPS and named as `fips.Counties` names it, so `loads`' `state`/`county` arguments work unchanged. |
+| 2 | Annual energies are a curated, checked-in table (`data/county_public_loads.csv`) built by `_build/build_county.py`; the package does no downloads at run time and needs no cache. |
+| 3 | Each category is a national or project total allocated to counties by one documented key (`categories.CATEGORIES`); county values are allocations, not metered data. |
+| 4 | Hourly shapes are deterministic schedules in local solar time, normalized to mean 1 so annual energy is preserved; street lighting follows computed sunset/sunrise. No weather response. |
+| 5 | Edited 2026-12-17 (`year` added, decision 11): `PublicServices(state,county,year=2018,*,categories,collect,loadshape)` returns the 10 `Commercial` columns with everything in `elec_baseload_MW`; `collect` adds group columns, and a category may appear in several groups. |
+| 6 | Edited 2026-12-17: the default categories are `PUBLIC`, every category in the package, including the wholesale conveyance pumping (decision 10). |
+| 7 | `public_services` does not import `loads`; `loads` imports `public_services`, avoiding a dependency cycle. |
+| 8 | The non-public commercial building activities outside ComStock (CBECS service, other, vacant) are handled by `loads.commercial`, not here. (Open question 2, 2026-12-17) |
+| 9 | Building categories keep the schedules in `shapes.py`; no ComStock proxy shapes are imported from `loads`. (Open question 3, 2026-12-17) |
+| 10 | `conveyance_wholesale` is in the default categories and so in `loads.Total`, because it is in EIA-930 balancing-authority demand; `RETAIL` lists the categories in EIA-861 retail sales for energy comparisons. (Open question 4, 2026-12-17) |
+| 11 | `PublicServices` takes `year` (default 2018); shapes follow that year's calendar and sun; annual energies are the same in every year. (Open question 5, 2026-12-17) |
+| 12 | `loads.Total` folds the load into its existing sectors by EIA sector: `elec_transportation_MW` gets `transit`; `elec_commercial_MW` gets every other category (water and wastewater included, though EIA reports part of them as industrial). `PublicServices.SECTORS` gives these two columns. No new `Total` column. (Open question 6, 2026-12-17) |
+| 13 | The package version stays `0.0.0` for the initial development release. (Open question 7, 2026-12-17) |
 
 ## Conventions inherited from `eudoxys/loads`
 
@@ -56,15 +69,16 @@ reversed decision in place and note the date.
 
 ```
 public_services/
-  categories.py     CATEGORIES, PUBLIC, COMMERCIAL_GAP, WHOLESALE
+  categories.py     CATEGORIES, PUBLIC, RETAIL, WHOLESALE, SECTORS
   annual.py         Annual(state=None,county=None); locate(state,county)
   shapes.py         loadshape(category,latitude,longitude,index); hourly_index(year=2018)
-  public.py         PublicServices(state,county,*,categories=None,collect=None,loadshape=None)
-  cli.py            main(): public_services {annual,print} -S -C -c -g -o
+  public.py         PublicServices(state,county,year=2018,*,categories=None,collect=None,loadshape=None)
+  cli.py            main(): public_services {annual,print} -S -C -Y -c -g -s -o
   data/             county_public_loads.csv, state_gap_coverage.csv (curated)
   _build/           build_county.py, build_gap.py, plants.csv
-  # planned (in eudoxys/loads, after this design is settled)
-  loads/public.py   loads sector wrapper; Total gains elec_public_MW
+  # planned (in eudoxys/loads, once this code is finished)
+  loads/total.py    Total adds PublicServices(...,collect=SECTORS) to
+                    elec_commercial_MW and elec_transportation_MW
 ```
 
 ### Constructor and columns
@@ -72,7 +86,7 @@ public_services/
 | class | index | columns |
 |---|---|---|
 | `Annual` | `fips` | `ST`, `county`, `{category}_GWh` (GWh/yr) |
-| `PublicServices` | `timestamp` (2018) | `elec_{baseload,cooling,heating,total,dg,net}_MW`, `nonelec_{baseload,cooling,heating,total}_MW`, optional `{group}_MW` |
+| `PublicServices` | `timestamp` (`year`) | `elec_{baseload,cooling,heating,total,dg,net}_MW`, `nonelec_{baseload,cooling,heating,total}_MW`; optional `elec_{commercial,transportation}_MW` (`SECTORS`) and `elec_{lighting,water,transit,publicbuildings}_MW` (`GROUPS`) |
 
 ## Sources
 
@@ -83,7 +97,7 @@ public_services/
 | water supply, wastewater | EPRI/WRF 2013 national totals; USGS 2015 county keys | — | reported against EIA state gap |
 | conveyance | CWC/DWR, USBR, CAP, MWD project totals | — | — |
 | transit | FTA NTD 2023 by agency | — | EIA transportation sales (7.7 TWh, 2018) |
-| buildings | CBECS 2018 C13, C15 | — | — |
+| public buildings | CBECS 2018 C13, C15 | — | — |
 | state comparison | EIA retail sales + small-scale PV; `loads/wecc/county_mwh.csv` | — | reported, not forced |
 
 ## Method
@@ -104,7 +118,7 @@ Key: `ST`. Columns in `public_services/data/README.md`.
 
 ## Files and formats
 
-Plain CSV, UTF-8, checked in (483 kB and 1 kB).
+Plain CSV, UTF-8, checked in (406 kB and 1 kB).
 
 ## Dependencies and gaps in sibling packages
 
@@ -112,7 +126,8 @@ Plain CSV, UTF-8, checked in (483 kB and 1 kB).
 |---|---|
 | county names | `fips.Counties` ✔ (build time only) |
 | modeled county energy for the comparison | `loads/wecc/county_mwh.csv` ✔ for 13 states; none for the other 35 states + DC |
-| a `public` sector in `loads.Total` | none; planned after this design is settled |
+| folding into `loads.Total` (decision 12) | none; planned change to `loads/total.py` |
+| non-public "no_match" floor area in `loads.commercial` (decision 8) | none; `loads` issue #17 |
 
 ## Known issues to handle
 
@@ -122,24 +137,12 @@ Plain CSV, UTF-8, checked in (483 kB and 1 kB).
   service was unreachable when the table was built.
 - `loads` is above EIA in CA (−58 TWh), SD and ID; adding these loads there
   widens the over-estimate.
-- Years are mixed (2011–2023 inputs used as 2018).
+- Including `conveyance_wholesale` in `elec_commercial_MW` (decisions 10, 12)
+  puts up to 88% of a county's load (La Paz AZ) in a category that EIA-861
+  retail sales do not contain; `loads` energy calibration against EIA retail
+  sales must account for it.
+- Years are mixed (2011–2023 inputs used as 2018); no growth with `year`.
 
 ## Open questions
 
-1. **Default categories.** Should `PublicServices` default to `PUBLIC` only
-   (proposed), or to all retail-served categories (`PUBLIC + COMMERCIAL_GAP`)?
-2. **Where the commercial gap belongs.** Keep `service`, `other_bldg` and
-   `vacant` here, or move them into `loads.commercial` (e.g. by scaling
-   ComStock proxies over the "no_match" floor area, issue #17 of `loads`)?
-3. **Building shapes.** Keep schedules, or use ComStock proxy shapes from
-   `loads` (which would reverse decision 7 or need a shape table checked in
-   here)?
-4. **Wholesale loads in `loads`.** Add `conveyance_wholesale` to `Total`
-   (it is in EIA-930 demand, so it matters for `Calibrate` peaks) or keep it
-   out (it is outside the EIA retail energy targets)?
-5. **Year argument.** Add `year` to `PublicServices` (shapes are
-   calendar-based), or keep the 2018 index like `Commercial`?
-6. **Name in `loads.Total`.** `elec_public_MW` as a new sector column, or
-   fold it into `elec_commercial_MW` and `elec_transportation_MW` by EIA
-   sector?
-7. **Version.** `0.1.0` for the first epm-visible release?
+None at this time.
