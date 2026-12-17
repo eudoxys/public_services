@@ -1,0 +1,32 @@
+project,plant,lat,lon,share,fips,county
+SWP,Banks,37.7983,-121.6236,244,06001,Alameda County
+SWP,South Bay,37.7756,-121.602,34,06001,Alameda County
+SWP,Gianelli (SWP share),37.0682,-121.0745,100,06047,Merced County
+SWP,Dos Amigos (SWP share),36.9283,-120.8466,100,06047,Merced County
+SWP,Las Perillas+Badger Hill,35.965,-120.097,4,06031,Kings County
+SWP,Devils Den+Bluestone,35.738,-120.056,15,06029,Kern County
+SWP,Polonio Pass,35.703,-120.256,8,06079,San Luis Obispo County
+SWP,Buena Vista,35.214,-119.457,154,06029,Kern County
+SWP,Teerink,35.124,-119.293,175,06029,Kern County
+SWP,Chrisman,35.018,-118.97,389,06029,Kern County
+SWP,Edmonston,34.942,-118.826,1406,06029,Kern County
+SWP,Oso,34.823,-118.73,70,06029,Kern County
+SWP,Pearblossom,34.499,-117.923,189,06037,Los Angeles County
+CVP,Jones (Tracy),37.797,-121.585,541,06001,Alameda County
+CVP,Federal Banks,37.7983,-121.6236,6,06001,Alameda County
+CVP,Contra Costa,37.99,-121.65,28,06013,Contra Costa County
+CVP,ONeill,37.099,-121.047,65,06047,Merced County
+CVP,San Luis (Gianelli federal share),37.0682,-121.0745,198,06047,Merced County
+CVP,San Felipe (Pacheco),37.057,-121.216,39,06085,Santa Clara County
+CVP,Dos Amigos (federal share),36.9283,-120.8466,94,06047,Merced County
+CVP,Red Bluff + other uses,40.155,-122.205,207,06103,Tehama County
+CRA,Whitsett,34.317,-114.155,291,06071,San Bernardino County
+CRA,Gene,34.242,-114.241,303,06071,San Bernardino County
+CRA,Iron Mountain,34.133,-115.129,144,06071,San Bernardino County
+CRA,Eagle Mountain,33.86,-115.484,438,06065,Riverside County
+CRA,Hinds,33.711,-115.64,441,06065,Riverside County
+CAP,Mark Wilmer,34.286,-114.104,80,04012,La Paz County
+CAP,Bouse Hills+Little Harquahala,33.88,-113.7,8,04012,La Paz County
+CAP,Hassayampa+Waddell,33.84,-112.27,4,04013,Maricopa County
+CAP,Salt Gila+Brady+Picacho+Red Rock,32.8,-111.5,3,04021,Pinal County
+CAP,Twin Peaks to Snyder Hill (Tucson),32.3,-111.1,5,04019,Pima County
