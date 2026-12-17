@@ -1,0 +1,59 @@
+"""Fast tests of `public_services.public.PublicServices` on Alameda CA"""
+
+import pandas as pd
+import pytest
+
+from public_services import PublicServices, Annual, PUBLIC, COMMERCIAL_GAP, WHOLESALE, CATEGORIES
+from public_services.public import COLUMNS
+
+@pytest.fixture(scope="module",name="alameda")
+def fixture_alameda():
+    """Alameda CA with every category, grouped"""
+    return PublicServices("CA","Alameda",categories=list(CATEGORIES),collect=PublicServices.GROUPS)
+
+def test_contract(alameda):
+    """Shape, index and the `loads.commercial.Commercial` columns"""
+    assert len(alameda) == 8760
+    assert alameda.index.name == "timestamp" and str(alameda.index.tz) == "UTC"
+    for column in COLUMNS:
+        assert column in alameda.columns
+    assert (alameda >= 0).all().all()
+
+def test_invariants(alameda):
+    """Totals, zero columns and group sums"""
+    total = alameda.elec_baseload_MW + alameda.elec_cooling_MW + alameda.elec_heating_MW
+    assert (alameda.elec_total_MW - total).abs().max() < 1e-3
+    assert (alameda.elec_net_MW == alameda.elec_total_MW).all()
+    for column in ["elec_cooling_MW","elec_heating_MW","elec_dg_MW"] + [x for x in COLUMNS if x.startswith("nonelec_")]:
+        assert (alameda[column] == 0).all(), column
+    groups = alameda[[f"{x}_MW" for x in PublicServices.GROUPS]].sum(axis=1)
+    assert (groups - alameda.elec_total_MW).abs().max() < 1e-2
+
+@pytest.mark.parametrize("categories",[None,COMMERCIAL_GAP,WHOLESALE,["streetlight"]])
+def test_energy(categories):
+    """Annual energy equals the `Annual` total of the included categories"""
+    data = PublicServices("CA","Alameda",categories=categories)
+    annual = Annual("CA","Alameda").iloc[0]
+    expected = sum(annual[f"{x}_GWh"] for x in (categories or PUBLIC)) * 1e3
+    assert data.elec_total_MW.sum() == pytest.approx(expected,abs=1.0)
+
+def test_loadshape_override():
+    """A supplied loadshape replaces the built-in one and keeps the energy"""
+    index = pd.date_range("2018-01-01",periods=8760,freq="1h",tz="UTC")
+    flat = pd.Series(5.0,index=index)
+    data = PublicServices("CA","Alameda",categories=["streetlight"],loadshape={"streetlight":flat})
+    assert data.elec_total_MW.std() < 1e-3
+    assert data.elec_total_MW.sum() == pytest.approx(Annual("CA","Alameda").iloc[0].streetlight_GWh * 1e3,abs=1.0)
+
+def test_bad_arguments():
+    """Unknown categories, duplicate groups and unknown counties are rejected"""
+    with pytest.raises(ValueError):
+        PublicServices("CA","Alameda",categories=["nothing"])
+    with pytest.raises(ValueError):
+        PublicServices("CA","Alameda",collect={"a":["transit"],"b":["transit"]})
+    with pytest.raises(KeyError):
+        PublicServices("HI","Honolulu")
+
+def test_makeargs():
+    """`makeargs` keeps only constructor arguments, as `loads` CLI dispatch expects"""
+    assert PublicServices.makeargs(state="CA",county="Alameda",year=2018) == {"state":"CA","county":"Alameda"}
