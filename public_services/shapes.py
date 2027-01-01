@@ -49,6 +49,10 @@ Caveats
   - Street lights are assumed to switch at sunset and sunrise (solar
     elevation 0°), with constant power while on (no dimming).
 
+  - Conveyance shapes are limited to plant capacity by `limit`, which
+    `public_services.public.PublicServices` applies to the plants in
+    `data/conveyance_plants.csv` that have one.
+
 References
 ----------
 
@@ -159,6 +163,57 @@ def _shape(category,index,latitude,longitude): # pylint: disable=too-many-return
     if category == "religious_worship":
         return _diurnal(local,_WORSHIP_WD,_WORSHIP_WD,_WORSHIP_SUN)
     raise ValueError(f"{category=} is not a known category")
+
+def limit(power:pd.Series,capacity:float) -> pd.Series:
+    """Limit an hourly load to a capacity and keep its monthly energy
+
+    Arguments
+    ---------
+
+      - `power`: hourly load (MW), tz-aware UTC index
+
+      - `capacity`: largest load (MW), such as the pumping capacity of a plant
+
+    Returns
+    -------
+
+      - `pandas.Series`: the load, at most `capacity` in every hour. In each
+        (UTC) month, the energy above the capacity is moved to the hours below
+        it, in proportion to their headroom (`capacity` less the load), so the
+        monthly energy does not change. If a month has more energy than
+        `capacity` times its hours, the rest is moved to the other months in
+        the same way. The annual energy does not change.
+
+    Exceptions
+    ----------
+
+      - `ValueError`: `capacity` is not positive, or the energy is more than
+        `capacity` times the hours
+    """
+    if not capacity > 0:
+        raise ValueError(f"{capacity=} must be positive")
+    if power.sum() > capacity * len(power) * (1 + 1e-9):
+        raise ValueError(f"the energy ({power.sum():.0f} MWh) is more than {capacity} MW can "
+            f"deliver in {len(power)} hours")
+    def fill(values):
+        excess = (values - capacity).clip(lower=0).sum()
+        values = values.clip(upper=capacity)
+        room = capacity - values
+        if excess > 0 and room.sum() > 0:
+            values = values + room * min(excess / room.sum(),1.0)
+        return values,max(excess - room.sum(),0.0)
+    months = power.index.tz_convert(None).to_period("M")
+    parts = []
+    left = 0.0
+    for _,values in power.groupby(months):
+        values,rest = fill(values)
+        parts.append(values)
+        left += rest
+    result = pd.concat(parts).reindex(power.index)
+    if left > 0: # months without room: spread the rest over the year
+        room = capacity - result
+        result = result + room * (left / room.sum())
+    return result.rename(power.name)
 
 def loadshape(category:str,latitude:float,longitude:float,index:pd.DatetimeIndex) -> pd.Series:
     """Normalized hourly shape of a category at a location

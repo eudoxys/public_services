@@ -1,8 +1,9 @@
-# eudoxys/public_services — package design (draft 2)
+# eudoxys/public_services — package design (draft 3)
 
 Status: design agreed, 2026-12-17 (open questions 1–7 of draft 1 resolved by
 the maintainer as decisions 8–13). `eudoxys/loads` is changed only after this
-package's code is finished.
+package's code is finished. Draft 3, 2027-01-01: decision 14 (conveyance
+plant capacity, issue #4).
 
 ## Purpose
 
@@ -58,6 +59,7 @@ reversed decision in place and note the date.
 | 11 | `PublicServices` takes `year` (default 2018); shapes follow that year's calendar and sun; annual energies are the same in every year. (Open question 5, 2026-12-17) |
 | 12 | `loads.Total` folds the load into its existing sectors by EIA sector: `elec_transportation_MW` gets `transit`; `elec_commercial_MW` gets every other category (water and wastewater included, though EIA reports part of them as industrial). `PublicServices.SECTORS` gives these two columns. No new `Total` column. (Open question 6, 2026-12-17) |
 | 13 | The package version stays `0.0.0` for the initial development release. (Open question 7, 2026-12-17) |
+| 14 | A conveyance pumping plant with a known capacity cannot pump more than that capacity (issue #4, 2027-01-01). `_build/plants.csv` has `capacity_MW` and `capacity_source`; `_build/build_county.py` writes `data/conveyance_plants.csv` (energy, capacity and source of each plant, read by `annual.plants`) and refuses a plant whose annual energy is more than its capacity × 8760 h. `PublicServices(...,capacity=True)` (default) puts each such plant's energy on the category shape and limits it with `shapes.limit`: the energy above the capacity in a month goes to that month's hours below it, in proportion to their headroom, so monthly and annual energy do not change; a month that cannot hold its energy passes the rest to the other months. Plants without a capacity keep the shape. Capacities: Mark Wilmer 300 MW (CAP, six 50 MW pumps); Bouse Hills + Little Harquahala 68 MW (computed from the USBR flow and lift, 85% efficiency). `capacity=False` gives the unlimited shape. |
 
 ## Conventions inherited from `eudoxys/loads`
 

@@ -76,15 +76,20 @@ Caveats
 
   - The index is the `loads` reference year 2018; the annual energies are
     2018-basis estimates (see the package documentation for their years).
+
+  - Conveyance pumping plants with a known capacity are limited to it
+    (`capacity=True`, DESIGN.md decision 14). For La Paz AZ, the wholesale
+    pumping peak falls from 464.8 MW to 342.3 MW (Mark Wilmer at most
+    300 MW), with the monthly energy unchanged.
 """
 
 import logging
 
 import pandas as pd
 
-from public_services.annual import locate
+from public_services.annual import locate, plants
 from public_services.categories import CATEGORIES, PUBLIC, SECTORS
-from public_services.shapes import loadshape as _category_shape, hourly_index
+from public_services.shapes import loadshape as _category_shape, hourly_index, limit
 
 _logger = logging.getLogger(__file__)
 
@@ -116,6 +121,7 @@ class PublicServices(pd.DataFrame):
         categories:list[str]=None,
         collect:dict[str,list[str]]=None,
         loadshape:dict[str,pd.Series]=None,
+        capacity:bool=True,
         ):
         """Construct the hourly public-service load of a county
 
@@ -145,6 +151,10 @@ class PublicServices(pd.DataFrame):
           - `loadshape`: optional `{category: series}` of hourly shapes that
             replace the built-in ones; each is reindexed to the `year` index
             and normalized to mean 1.0
+
+          - `capacity`: limit the conveyance pumping of each plant with a
+            known capacity to that capacity (default `True`; DESIGN.md
+            decision 14); the annual and monthly energy do not change
 
         Returns
         -------
@@ -192,6 +202,8 @@ class PublicServices(pd.DataFrame):
             else:
                 shape = pd.Series(1.0,index=index)
             hourly[category] = energy / len(index) * shape
+            if capacity and category in ("conveyance_retail","conveyance_wholesale"):
+                hourly[category] = _limit_plants(hourly[category],row.name,category,shape)
             _logger.debug("%s %s %s %.1f MWh",state,county,category,energy)
 
         data = pd.DataFrame(0.0,index=index,columns=COLUMNS)
@@ -210,3 +222,23 @@ class PublicServices(pd.DataFrame):
         """@private Return dict of accepted kwargs by this class constructor"""
         return {x:y for x,y in kwargs.items()
             if x in cls.__init__.__annotations__}
+
+def _limit_plants(power:pd.Series,fips:str,category:str,shape:pd.Series) -> pd.Series:
+    """@private Limit the conveyance load of a county plant by plant (DESIGN.md decision 14)
+
+    Each plant with a capacity gets its own energy on the category's shape,
+    limited to its capacity; the rest of the county's energy keeps the shape.
+    """
+    found = plants(fips)
+    found = found[(found.category == category) & (found.capacity_MW > 0)]
+    if found.empty:
+        return power
+    total = float(power.sum())
+    result = pd.Series(0.0,index=power.index)
+    for plant in found.itertuples():
+        energy = min(plant.GWh * 1e3,total)
+        part = energy / len(power) * shape
+        result += limit(part,float(plant.capacity_MW))
+        total -= energy
+    return result + max(total,0.0) / len(power) * shape
+

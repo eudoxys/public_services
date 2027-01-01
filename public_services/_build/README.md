@@ -63,3 +63,10 @@ not subtracted from the gap, because it is outside retail sales.
 | `lat`, `lon` | approximate location, degrees |
 | `share` | relative weight within the project (see step 4) |
 | `fips`, `county` | county containing the location |
+| `capacity_MW` | pumping capacity, where known (DESIGN.md decision 14) |
+| `capacity_source` | source of the capacity, or how it was computed |
+
+`build_county.py` also writes `data/conveyance_plants.csv` from this file
+(the plant energy, category and capacity); `--plants` writes only that file
+and needs no downloads. It stops if a plant's energy is more than its
+capacity for a full year.

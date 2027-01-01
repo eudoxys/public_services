@@ -46,6 +46,21 @@ Summary statistics (GWh/yr):
 | `public_order_safety_GWh` | 21.40 | 1.83 | 532.5 |
 | `religious_worship_GWh` | 27.00 | 2.45 | 532.5 |
 
+## `conveyance_plants.csv`
+
+One row per bulk conveyance pumping plant (31 rows), written by
+`_build/build_county.py` from `_build/plants.csv`; read by
+`public_services.annual.plants` (DESIGN.md decision 14).
+
+| Column | Description |
+|---|---|
+| `project`, `plant` | conveyance project and plant(s) |
+| `fips`, `county` | county of the plant |
+| `category` | `conveyance_retail` (CVP) or `conveyance_wholesale` |
+| `GWh` | annual energy; the sum by county equals the county table |
+| `capacity_MW` | pumping capacity, where known: Mark Wilmer 300, Bouse Hills + Little Harquahala 68 |
+| `capacity_source` | source of the capacity |
+
 ## `state_gap_coverage.csv`
 
 EIA 2018 gross consumption compared with the 2018 county energy modeled by

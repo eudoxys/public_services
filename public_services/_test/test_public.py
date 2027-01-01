@@ -83,3 +83,18 @@ def test_makeargs():
     """`makeargs` keeps only constructor arguments, as `loads` CLI dispatch expects"""
     assert PublicServices.makeargs(state="CA",county="Alameda",year=2018,building_type="X") \
         == {"state":"CA","county":"Alameda","year":2018}
+
+def test_capacity():
+    """The CAP plants in La Paz AZ stay within their capacity; the energy does not change"""
+    free = PublicServices("AZ","La Paz",categories=["conveyance_wholesale"],capacity=False)["elec_total_MW"]
+    capped = PublicServices("AZ","La Paz",categories=["conveyance_wholesale"])["elec_total_MW"]
+    assert free.max() > 368 # 300 MW Mark Wilmer + 68 MW Bouse Hills and Little Harquahala
+    assert capped.max() <= 368
+    months = free.index.month
+    assert (free.groupby(months).sum() - capped.groupby(months).sum()).abs().max() < 0.1
+    assert capped.sum() == pytest.approx(free.sum(),rel=1e-6)
+
+def test_capacity_elsewhere(alameda):
+    """Counties without plant capacities do not change"""
+    free = PublicServices("CA","Alameda",collect=PublicServices.GROUPS | PublicServices.SECTORS,capacity=False)
+    assert (free["elec_total_MW"] == alameda["elec_total_MW"]).all()
