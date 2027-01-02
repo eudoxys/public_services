@@ -1,12 +1,15 @@
-"""Build `public_services/data/county_public_loads.csv`
+"""Build `public_services/data/county_public_loads.csv` and `conveyance_plants.csv`
 
 Downloads the public inputs into `_build/.cache-inputs/` (gitignored) and
 writes the curated county table of annual public-service and other
-non-modeled loads (GWh/yr, 2018 basis) for the 3,108 CONUS counties + DC.
+non-modeled loads (GWh/yr, 2018 basis) for the 3,108 CONUS counties + DC,
+and the table of conveyance pumping plants with their energy and capacity
+(DESIGN.md decision 14).
 
 Run from the repository root:
 
     python3 public_services/_build/build_county.py [--refresh]
+    python3 public_services/_build/build_county.py --plants   # plants only, no downloads
 
 See `_build/README.md` for the sources and the method.
 """
@@ -23,6 +26,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE,".cache-inputs")
 OUTPUT = os.path.join(os.path.dirname(HERE),"data","county_public_loads.csv")
+PLANTS = os.path.join(os.path.dirname(HERE),"data","conveyance_plants.csv")
 
 SOURCES = {
     "popest.csv": "https://www2.census.gov/programs-surveys/popest/datasets/2010-2019/counties/totals/co-est2019-alldata.csv",
@@ -83,6 +87,24 @@ def _get(name,refresh=False):
         with urllib.request.urlopen(SOURCES[name],timeout=300) as response, open(path,"wb") as fh:
             fh.write(response.read())
     return path
+
+def plant_table() -> pd.DataFrame:
+    """Conveyance pumping plants with their annual energy and capacity
+
+    Each project total (`CONVEYANCE_GWH`) is split over its plants by
+    `share`. A plant with a capacity must be able to pump its energy at that
+    capacity in a year (DESIGN.md decision 14).
+    """
+    plants = pd.read_csv(os.path.join(HERE,"plants.csv"),dtype={"fips":str})
+    plants["GWh"] = plants.groupby("project").share.transform(lambda s: s / s.sum()) \
+        * plants.project.map(CONVEYANCE_GWH)
+    plants["category"] = np.where(plants.project.isin(CONVEYANCE_RETAIL),
+        "conveyance_retail","conveyance_wholesale")
+    plants["county"] = plants.county.str.replace(" County","",regex=False)
+    over = plants[plants.GWh * 1e3 > plants.capacity_MW * 8760]
+    if len(over):
+        raise ValueError(f"plants use more energy than their capacity allows: {over.plant.tolist()}")
+    return plants[["project","plant","fips","county","category","GWh","capacity_MW","capacity_source"]]
 
 def build(refresh:bool=False) -> pd.DataFrame:
     """Build the county table"""
@@ -148,10 +170,8 @@ def build(refresh:bool=False) -> pd.DataFrame:
     c["wastewater_GWh"] = NATIONAL_TWH["wastewater"] * 1e3 * c.ps_pop_k / c.ps_pop_k.sum()
 
     # bulk conveyance pumping plants
-    plants = pd.read_csv(os.path.join(HERE,"plants.csv"),dtype={"fips":str})
-    plants["GWh"] = plants.groupby("project").share.transform(lambda s: s / s.sum()) \
-        * plants.project.map(CONVEYANCE_GWH)
-    retail = plants.project.isin(CONVEYANCE_RETAIL)
+    plants = plant_table()
+    retail = plants.category == "conveyance_retail"
     c["conveyance_retail_GWh"] = plants[retail].groupby("fips").GWh.sum().reindex(c.index).fillna(0)
     c["conveyance_wholesale_GWh"] = plants[~retail].groupby("fips").GWh.sum().reindex(c.index).fillna(0)
 
@@ -194,6 +214,10 @@ def build(refresh:bool=False) -> pd.DataFrame:
     return c.round(6)
 
 if __name__ == "__main__":
-    result = build(refresh="--refresh" in sys.argv)
-    result.to_csv(OUTPUT,float_format="%.6g")
-    print(json.dumps({"counties":len(result),"output":OUTPUT}))
+    table = plant_table()
+    table.to_csv(PLANTS,index=False,float_format="%.6g")
+    if "--plants" not in sys.argv:
+        result = build(refresh="--refresh" in sys.argv)
+        result.to_csv(OUTPUT,float_format="%.6g")
+        print(json.dumps({"counties":len(result),"output":OUTPUT}))
+    print(json.dumps({"plants":len(table),"output":PLANTS}))

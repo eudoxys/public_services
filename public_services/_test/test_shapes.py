@@ -54,3 +54,21 @@ def test_naive_index():
 def test_flat():
     """Flat categories are exactly 1"""
     assert np.allclose(loadshape("traffic_signal",LAT,LON,hourly_index()),1.0)
+
+def test_limit():
+    """`limit` caps the load and keeps the monthly and annual energy"""
+    from public_services.shapes import limit # pylint: disable=import-outside-toplevel
+    index = hourly_index()
+    power = pd.Series(100 + 80 * np.sin(np.arange(len(index)) / 7.0),index=index)
+    capped = limit(power,120.0)
+    assert capped.max() <= 120.0 + 1e-9 and capped.min() >= 0
+    assert np.allclose(capped.groupby(index.month).sum(),power.groupby(index.month).sum())
+    # a month with more energy than the capacity moves the rest to other months
+    power[index.month == 7] = 150.0
+    capped = limit(power,130.0)
+    assert capped.max() <= 130.0 + 1e-9
+    assert capped.sum() == pytest.approx(power.sum())
+    with pytest.raises(ValueError):
+        limit(pd.Series(10.0,index=index),5.0)
+    with pytest.raises(ValueError):
+        limit(power,0.0)

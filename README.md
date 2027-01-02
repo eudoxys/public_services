@@ -63,3 +63,8 @@ outputs
     2018-12-31 23:00:00+00:00          198.4186  ...               0.0
 
     [8760 rows x 10 columns]
+
+Conveyance pumping plants with a known capacity (the CAP Mark Wilmer plant,
+300 MW, and the Bouse Hills and Little Harquahala plants, 68 MW, in La Paz
+County AZ) are limited to it hour by hour, with the monthly energy kept;
+`PublicServices(...,capacity=False)` gives the unlimited shape.

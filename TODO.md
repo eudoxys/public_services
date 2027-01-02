@@ -18,6 +18,10 @@
 
 - [x] `year` argument and `loads` sector columns (`PublicServices.SECTORS`)
 
+- [x] Limit conveyance pumping to plant capacity (Mark Wilmer, Bouse Hills + Little Harquahala; DESIGN.md decision 14, #4)
+
+- [ ] Capacities of the other conveyance plants (CAP Hassayampa to Snyder Hill, SWP, CVP, CRA), and a check of the CAP split over plants
+
 - [ ] Validation of shapes against metered data (`public_services/_validate/`)
 
 - [ ] Fold into `loads.Total` commercial and transportation sectors (`eudoxys/loads` PR, `DESIGN.md` decision 12)

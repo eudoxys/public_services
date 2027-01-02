@@ -183,7 +183,10 @@ counties with one allocation key (table above):
   4. Bulk conveyance: project totals split over pumping plants by lift ×
      typical flow share (`_build/plants.csv`, plant counties from the Census
      geocoder). CVP project use is retail (WAPA); SWP, CAP and CRA are
-     wholesale.
+     wholesale. A plant with a known capacity (`data/conveyance_plants.csv`;
+     Mark Wilmer 300 MW, Bouse Hills + Little Harquahala 68 MW) is limited
+     to it hour by hour, with its monthly energy kept (`shapes.limit`,
+     DESIGN.md decision 14).
 
   5. Transit: NTD 2023 electric propulsion and battery kWh by agency, spread
      over the counties of the agency's primary urbanized area within its own
@@ -220,6 +223,11 @@ What is not promised
 
   - Shapes other than street lighting are assumed schedules, and no category
     responds to weather.
+
+  - Only two conveyance plants have a capacity (the CAP plants in La Paz
+    AZ); the others are not limited. The CAP split over plants (`share`)
+    puts 80% of the project's energy at Mark Wilmer, which then runs near
+    its capacity in summer.
 
   - Not quantified: telecommunications sites, oil and gas pipeline pumping
     and compression, airports, military bases, ports, residential EV charging,

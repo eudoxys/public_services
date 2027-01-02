@@ -61,7 +61,11 @@ from public_services.categories import CATEGORIES
 DATAFILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),"data","county_public_loads.csv")
 """Path of the curated county table"""
 
+PLANTSFILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),"data","conveyance_plants.csv")
+"""Path of the curated table of conveyance pumping plants (DESIGN.md decision 14)"""
+
 _DATA = None
+_PLANTS = None
 
 def _data() -> pd.DataFrame:
     """@private Load the curated county table once"""
@@ -69,6 +73,28 @@ def _data() -> pd.DataFrame:
     if _DATA is None:
         _DATA = pd.read_csv(DATAFILE,dtype={"fips":str},encoding="utf-8").set_index("fips")
     return _DATA
+
+def plants(fips:str|None=None) -> pd.DataFrame:
+    """Conveyance pumping plants, with their annual energy and capacity
+
+    Arguments
+    ---------
+
+      - `fips`: keep only the plants in this county (5-digit FIPS code;
+        default all plants)
+
+    Returns
+    -------
+
+      - `pandas.DataFrame`: one row per plant, with `project`, `plant`,
+        `fips`, `county`, `category` (`conveyance_retail` or
+        `conveyance_wholesale`), `GWh` (annual energy), `capacity_MW`
+        (pumping capacity; NaN where unknown) and `capacity_source`
+    """
+    global _PLANTS # pylint: disable=global-statement
+    if _PLANTS is None:
+        _PLANTS = pd.read_csv(PLANTSFILE,dtype={"fips":str},encoding="utf-8")
+    return _PLANTS if fips is None else _PLANTS[_PLANTS.fips == fips].reset_index(drop=True)
 
 def locate(state:str,county:str) -> pd.Series:
     """Find a county row by state and county name or FIPS code

@@ -47,3 +47,18 @@ def test_county_requires_state():
     """A county without a state is rejected"""
     with pytest.raises(ValueError):
         Annual(county="Alameda")
+
+def test_plants():
+    """The plant table matches the county table and fits its capacities"""
+    from public_services.annual import plants # pylint: disable=import-outside-toplevel
+    table = plants()
+    data = Annual()
+    for category in ("conveyance_retail","conveyance_wholesale"):
+        energy = table[table.category == category].groupby("fips").GWh.sum()
+        assert (energy - data.loc[energy.index,f"{category}_GWh"]).abs().max() < 0.01
+    known = table[table.capacity_MW > 0]
+    assert (known.GWh * 1e3 <= known.capacity_MW * 8760).all()
+    assert known.capacity_source.notna().all()
+    wilmer = table.set_index("plant").loc["Mark Wilmer"]
+    assert wilmer.fips == "04012" and wilmer.capacity_MW == 300
+    assert len(plants("04012")) == 2
